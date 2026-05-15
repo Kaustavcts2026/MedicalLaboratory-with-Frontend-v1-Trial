@@ -42,6 +42,14 @@ public class LabTestService {
         return toResponse(repo.save(t));
     }
 
+    public void deleteTest(Long id) {
+        if (!repo.existsById(id)) {
+            throw new com.medlab.inventory.exception.ResourceNotFoundException(
+                    "Test not found with id: " + id);
+        }
+        repo.deleteById(id);
+    }
+
     public LabTestResponse updateTest(Long id, LabTestRequest req) {
         LabTest t = repo.findById(id)
                 .orElseThrow(() -> new com.medlab.inventory.exception.ResourceNotFoundException(

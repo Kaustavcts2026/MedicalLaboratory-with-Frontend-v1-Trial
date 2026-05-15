@@ -26,6 +26,10 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
     this.pollingService.unreadCount$
       .pipe(takeUntil(this.destroy$))
       .subscribe(count => { this.unreadCount = count; });
+
+    // Always fetch fresh data when the panel is opened — ensures broadcasts
+    // and any notifications sent since the last 30 s poll show immediately.
+    this.pollingService.fetchOnce();
   }
 
   ngOnDestroy(): void {

@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/tests")
@@ -47,5 +48,13 @@ public class LabTestController {
             @PathVariable Long id,
             @Valid @RequestBody LabTestRequest req) {
         return ResponseEntity.ok(service.updateTest(id, req));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a lab test from the catalog (ADMIN only)")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
+    public ResponseEntity<Map<String, String>> deleteTest(@PathVariable Long id) {
+        service.deleteTest(id);
+        return ResponseEntity.ok(Map.of("message", "Test deleted successfully"));
     }
 }

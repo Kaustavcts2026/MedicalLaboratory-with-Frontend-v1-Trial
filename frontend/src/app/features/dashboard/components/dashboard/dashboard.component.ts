@@ -165,7 +165,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.recentOrders = orders.slice(0, 5);
 
       const buildStats = (invoicesCount: number, paidOrderIds: Set<number>) => {
-        const activeCount = orders.filter(o => o.status !== 'CANCELLED' && !paidOrderIds.has(o.id)).length;
+        const activeCount = orders.filter(o =>
+          o.status !== 'CANCELLED' && o.status !== 'COMPLETED' && !paidOrderIds.has(o.id)
+        ).length;
         this.stats = [
           { label: 'Active Orders',    value: activeCount,      icon: 'science',       color: '#1565c0', route: '/orders' },
           { label: 'Pending Invoices', value: invoicesCount,    icon: 'receipt_long',  color: '#e65100', route: '/billing' },

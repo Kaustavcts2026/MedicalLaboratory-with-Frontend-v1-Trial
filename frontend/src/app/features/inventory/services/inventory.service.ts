@@ -38,4 +38,8 @@ export class InventoryService {
   updateTest(id: number, req: LabTestRequest): Observable<LabTest> {
     return this.http.put<LabTest>(`${this.testBase}/${id}`, req);
   }
+
+  deleteTest(id: number): Observable<any> {
+    return this.http.delete(`${this.testBase}/${id}`);
+  }
 }

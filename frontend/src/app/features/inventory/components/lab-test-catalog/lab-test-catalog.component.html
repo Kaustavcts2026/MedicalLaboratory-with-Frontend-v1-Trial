@@ -47,6 +47,9 @@
             <button *ngIf="role === 'ADMIN'" mat-icon-button matTooltip="Edit" (click)="edit(t.id)">
               <mat-icon>edit</mat-icon>
             </button>
+            <button *ngIf="role === 'ADMIN'" mat-icon-button color="warn" matTooltip="Delete test" (click)="deleteTest(t); $event.stopPropagation()">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
           </mat-cell>
         </ng-container>
         <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
