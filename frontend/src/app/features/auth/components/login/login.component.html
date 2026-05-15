@@ -27,54 +27,228 @@
   <div class="auth-form-side">
     <mat-card class="auth-card">
 
-      <div class="auth-card-header">
-        <div class="auth-card-icon"><mat-icon>biotech</mat-icon></div>
-        <h1 class="auth-card-title">Welcome back</h1>
-        <p class="auth-card-subtitle">Sign in to your MedLab account</p>
-      </div>
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- NORMAL LOGIN VIEW                                                    -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <ng-container *ngIf="!fpMode">
 
-      <mat-card-content class="auth-form-area">
-
-        <div *ngIf="error" class="error-banner">
-          <mat-icon>error_outline</mat-icon>
-          <span>{{ error }}</span>
+        <div class="auth-card-header">
+          <div class="auth-card-icon"><mat-icon>biotech</mat-icon></div>
+          <h1 class="auth-card-title">Welcome back</h1>
+          <p class="auth-card-subtitle">Sign in to your MedLab account</p>
         </div>
 
-        <form [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
+        <mat-card-content class="auth-form-area">
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Username</mat-label>
-            <mat-icon matPrefix>person_outline</mat-icon>
-            <input matInput formControlName="username" placeholder="Enter your username" autocomplete="username" />
-            <mat-error *ngIf="form.get('username')?.hasError('required')">Username is required</mat-error>
-          </mat-form-field>
+          <div *ngIf="error" class="error-banner">
+            <mat-icon>error_outline</mat-icon><span>{{ error }}</span>
+          </div>
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Password</mat-label>
-            <mat-icon matPrefix>lock_outline</mat-icon>
-            <input matInput [type]="hidePassword ? 'password' : 'text'"
-              formControlName="password" placeholder="Enter your password" autocomplete="current-password" />
-            <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword"
-                    [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'">
-              <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          <form [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Username</mat-label>
+              <mat-icon matPrefix>person_outline</mat-icon>
+              <input matInput formControlName="username" placeholder="Enter your username" autocomplete="username" />
+              <mat-error *ngIf="form.get('username')?.hasError('required')">Username is required</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Password</mat-label>
+              <mat-icon matPrefix>lock_outline</mat-icon>
+              <input matInput [type]="hidePass ? 'password' : 'text'"
+                formControlName="password" placeholder="Enter your password" autocomplete="current-password" />
+              <button mat-icon-button matSuffix type="button" (click)="hidePass = !hidePass"
+                      [attr.aria-label]="hidePass ? 'Show password' : 'Hide password'">
+                <mat-icon>{{ hidePass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <mat-error *ngIf="form.get('password')?.hasError('required')">Password is required</mat-error>
+            </mat-form-field>
+
+            <button mat-raised-button color="primary" type="submit"
+                    class="full-width auth-submit-btn" [disabled]="loading">
+              <mat-progress-spinner *ngIf="loading" diameter="20" mode="indeterminate"></mat-progress-spinner>
+              <span *ngIf="!loading"><mat-icon>login</mat-icon> Sign In</span>
             </button>
-            <mat-error *ngIf="form.get('password')?.hasError('required')">Password is required</mat-error>
-          </mat-form-field>
 
-          <button mat-raised-button color="primary" type="submit"
-                  class="full-width auth-submit-btn" [disabled]="loading">
-            <mat-progress-spinner *ngIf="loading" diameter="20" mode="indeterminate"></mat-progress-spinner>
-            <span *ngIf="!loading"><mat-icon>login</mat-icon> Sign In</span>
-          </button>
+          </form>
 
-        </form>
+          <!-- Forgot password link -->
+          <div class="fp-link-row">
+            <button type="button" class="fp-text-btn" (click)="enterFp()">
+              Forgot password?
+            </button>
+          </div>
 
-        <div class="auth-footer">
-          <span class="text-muted">Don't have an account?</span>
-          <a routerLink="/auth/register" class="auth-link">Create account</a>
+          <div class="auth-footer">
+            <span class="text-muted">Don't have an account?</span>
+            <a routerLink="/auth/register" class="auth-link">Create account</a>
+          </div>
+
+        </mat-card-content>
+      </ng-container>
+
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <!-- FORGOT-PASSWORD WIZARD                                               -->
+      <!-- ════════════════════════════════════════════════════════════════════ -->
+      <ng-container *ngIf="fpMode">
+
+        <!-- Dynamic header -->
+        <div class="auth-card-header">
+          <div class="auth-card-icon fp-icon">
+            <mat-icon *ngIf="fpStep === 'username'">manage_accounts</mat-icon>
+            <mat-icon *ngIf="fpStep === 'otp'">pin</mat-icon>
+            <mat-icon *ngIf="fpStep === 'newpass'">lock_reset</mat-icon>
+            <mat-icon *ngIf="fpStep === 'done'">check_circle</mat-icon>
+          </div>
+          <h1 class="auth-card-title">
+            <span *ngIf="fpStep === 'username'">Reset Password</span>
+            <span *ngIf="fpStep === 'otp'">Enter Code</span>
+            <span *ngIf="fpStep === 'newpass'">New Password</span>
+            <span *ngIf="fpStep === 'done'">All Done!</span>
+          </h1>
+          <p class="auth-card-subtitle">
+            <span *ngIf="fpStep === 'username'">Enter your username to receive a verification code</span>
+            <span *ngIf="fpStep === 'otp'">Enter the 6-digit verification code</span>
+            <span *ngIf="fpStep === 'newpass'">Choose a strong new password</span>
+            <span *ngIf="fpStep === 'done'">Your password has been updated</span>
+          </p>
         </div>
 
-      </mat-card-content>
+        <mat-card-content class="auth-form-area">
+
+          <!-- Step dots -->
+          <div class="fp-step-dots" *ngIf="fpStep !== 'done'">
+            <span class="fp-dot" [class.fp-dot--active]="fpStep === 'username'"
+                                 [class.fp-dot--done]="fpStep === 'otp' || fpStep === 'newpass'"></span>
+            <span class="fp-dot-line" [class.fp-dot-line--done]="fpStep === 'otp' || fpStep === 'newpass'"></span>
+            <span class="fp-dot" [class.fp-dot--active]="fpStep === 'otp'"
+                                 [class.fp-dot--done]="fpStep === 'newpass'"></span>
+            <span class="fp-dot-line" [class.fp-dot-line--done]="fpStep === 'newpass'"></span>
+            <span class="fp-dot" [class.fp-dot--active]="fpStep === 'newpass'"></span>
+          </div>
+
+          <!-- ── STEP 1: enter username ──────────────────────────────────── -->
+          <div *ngIf="fpStep === 'username'" class="fp-step">
+
+            <div *ngIf="fpUsernameError" class="error-banner">
+              <mat-icon>error_outline</mat-icon><span>{{ fpUsernameError }}</span>
+            </div>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Username</mat-label>
+              <mat-icon matPrefix>person_outline</mat-icon>
+              <input matInput [(ngModel)]="fpUsername" placeholder="Your account username"
+                     (keydown.enter)="requestOtp()" autocomplete="username" />
+            </mat-form-field>
+
+            <button mat-raised-button color="primary" class="full-width auth-submit-btn"
+                    (click)="requestOtp()" [disabled]="fpLoading">
+              <mat-progress-spinner *ngIf="fpLoading" diameter="20" mode="indeterminate"></mat-progress-spinner>
+              <span *ngIf="!fpLoading"><mat-icon>send</mat-icon> Send Code</span>
+            </button>
+
+          </div>
+
+          <!-- ── STEP 2: OTP boxes ──────────────────────────────────────── -->
+          <div *ngIf="fpStep === 'otp'" class="fp-step">
+
+            <div *ngIf="fpOtpError" class="error-banner">
+              <mat-icon>error_outline</mat-icon><span>{{ fpOtpError }}</span>
+            </div>
+
+            <!-- 6 individual digit boxes -->
+            <div class="otp-boxes">
+              <input
+                *ngFor="let _ of fpOtpDigits; let i = index; trackBy: trackByIndex"
+                class="otp-box"
+                type="text"
+                inputmode="numeric"
+                maxlength="1"
+                [disabled]="fpLoading"
+                (click)="onOtpClick($event)"
+                (keydown)="onOtpKeyDown($event, i)"
+                (input)="onOtpInput($event, i)"
+                (paste)="onOtpPaste($event, i)"
+                autocomplete="one-time-code"
+              />
+            </div>
+
+            <div *ngIf="fpLoading" class="otp-verifying">
+              <mat-progress-spinner diameter="20" mode="indeterminate"></mat-progress-spinner>
+              <span>Verifying…</span>
+            </div>
+
+          </div>
+
+          <!-- ── STEP 3: new password ───────────────────────────────────── -->
+          <div *ngIf="fpStep === 'newpass'" class="fp-step">
+
+            <div *ngIf="fpNewPassError" class="error-banner">
+              <mat-icon>error_outline</mat-icon><span>{{ fpNewPassError }}</span>
+            </div>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>New Password</mat-label>
+              <mat-icon matPrefix>lock_outline</mat-icon>
+              <input matInput [type]="hideNewPass ? 'password' : 'text'"
+                     [(ngModel)]="fpNewPass" placeholder="Min 8 chars, 1 uppercase, 1 digit" autocomplete="new-password" />
+              <button mat-icon-button matSuffix type="button" (click)="hideNewPass = !hideNewPass">
+                <mat-icon>{{ hideNewPass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <!-- Password strength bar -->
+            <div class="pw-strength-wrap" *ngIf="fpNewPass">
+              <div class="pw-strength-bar">
+                <div class="pw-strength-fill" [class]="'pw-strength--' + passwordStrength"></div>
+              </div>
+              <span class="pw-strength-label" [class]="'pw-strength--' + passwordStrength">
+                {{ passwordStrength | titlecase }}
+              </span>
+            </div>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Confirm Password</mat-label>
+              <mat-icon matPrefix>lock_outline</mat-icon>
+              <input matInput [type]="hideConfirmPass ? 'password' : 'text'"
+                     [(ngModel)]="fpConfirmPass" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button mat-icon-button matSuffix type="button" (click)="hideConfirmPass = !hideConfirmPass">
+                <mat-icon>{{ hideConfirmPass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <button mat-raised-button color="primary" class="full-width auth-submit-btn"
+                    (click)="submitNewPassword()" [disabled]="fpLoading">
+              <mat-progress-spinner *ngIf="fpLoading" diameter="20" mode="indeterminate"></mat-progress-spinner>
+              <span *ngIf="!fpLoading"><mat-icon>lock_reset</mat-icon> Reset Password</span>
+            </button>
+
+          </div>
+
+          <!-- ── STEP 4: done ───────────────────────────────────────────── -->
+          <div *ngIf="fpStep === 'done'" class="fp-step fp-done">
+            <div class="fp-done-icon"><mat-icon>check_circle</mat-icon></div>
+            <p class="fp-done-msg">Password updated successfully!</p>
+            <p class="text-muted" style="font-size:.85rem; text-align:center;">Returning to sign-in…</p>
+          </div>
+
+          <!-- Back + cancel row (not shown on done step) -->
+          <div class="fp-nav-row" *ngIf="fpStep !== 'done'">
+            <button type="button" mat-button class="fp-back-btn"
+                    *ngIf="fpStep === 'otp' || fpStep === 'newpass'"
+                    (click)="fpBack()">
+              <mat-icon>arrow_back</mat-icon> Back
+            </button>
+            <span class="spacer"></span>
+            <button type="button" mat-button class="fp-cancel-btn" (click)="exitFp()">
+              Cancel
+            </button>
+          </div>
+
+        </mat-card-content>
+      </ng-container>
+
     </mat-card>
   </div>
 

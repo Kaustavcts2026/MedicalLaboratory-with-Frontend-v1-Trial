@@ -18,14 +18,12 @@ export interface Notification {
 }
 
 const POLL_INTERVAL_MS = 30_000;
-const STORAGE_KEY = 'notif_read_ids';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationPollingService implements OnDestroy {
   private notificationsSubject = new BehaviorSubject<Notification[]>([]);
   private unreadCountSubject = new BehaviorSubject<number>(0);
   private pollSub?: Subscription;
-  private readIds = new Set<number>(this.loadReadIds());
 
   notifications$ = this.notificationsSubject.asObservable();
   unreadCount$ = this.unreadCountSubject.asObservable();
@@ -60,8 +58,6 @@ export class NotificationPollingService implements OnDestroy {
   }
 
   markAllRead(): void {
-    this.notificationsSubject.value.forEach(n => this.readIds.add(n.id));
-    this.saveReadIds();
     const updated = this.notificationsSubject.value.map(n => ({ ...n, isRead: true }));
     this.notificationsSubject.next(updated);
     this.unreadCountSubject.next(0);
@@ -73,36 +69,21 @@ export class NotificationPollingService implements OnDestroy {
   }
 
   markOneRead(id: number): void {
-    if (this.readIds.has(id)) return;
-    this.readIds.add(id);
-    this.saveReadIds();
+    const notif = this.notificationsSubject.value.find(n => n.id === id);
+    if (!notif || notif.isRead) return;
     const updated = this.notificationsSubject.value.map(n =>
       n.id === id ? { ...n, isRead: true } : n
     );
     this.notificationsSubject.next(updated);
     this.unreadCountSubject.next(updated.filter(n => !n.isRead).length);
-  }
-
-  private loadReadIds(): number[] {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  private saveReadIds(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(this.readIds)));
-    } catch { /* storage quota exceeded — silently ignore */ }
+    this.http.put(`${environment.apiBase}/notification/mark-read/${id}`, {}, {
+      headers: { 'X-Skip-Error-Toast': 'true' }
+    }).pipe(catchError(() => of(null))).subscribe();
   }
 
   private update(notifications: Notification[]): void {
-    const merged = notifications.map(n =>
-      this.readIds.has(n.id) ? { ...n, isRead: true } : n
-    );
-    this.notificationsSubject.next(merged);
-    this.unreadCountSubject.next(merged.filter(n => !n.isRead).length);
+    this.notificationsSubject.next(notifications);
+    this.unreadCountSubject.next(notifications.filter(n => !n.isRead).length);
   }
 
   private stopPolling(): void {

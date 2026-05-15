@@ -5,7 +5,7 @@
       <span *ngIf="unreadCount > 0" class="unread-chip">{{ unreadCount }} unread</span>
     </h2>
     <span class="spacer"></span>
-    <button *ngIf="unreadCount > 0" mat-stroked-button (click)="markAllRead()">
+    <button *ngIf="notifications.length > 0" mat-stroked-button (click)="markAllRead()">
       <mat-icon>done_all</mat-icon> Mark all read
     </button>
   </div>

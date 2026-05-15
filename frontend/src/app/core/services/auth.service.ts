@@ -46,6 +46,21 @@ export class AuthService {
     return this.http.post(`${this.base}/register`, req, { responseType: 'text' });
   }
 
+  /** Forgot-password step 1: ask backend to generate OTP and log it to server console */
+  requestOtp(username: string): Observable<any> {
+    return this.http.post(`${this.base}/otp/request`, { username });
+  }
+
+  /** Forgot-password step 2: verify the 6-digit code */
+  verifyOtp(username: string, otp: string): Observable<any> {
+    return this.http.post(`${this.base}/otp/verify`, { username, otp });
+  }
+
+  /** Forgot-password step 3: reset password (OTP re-verified server-side) */
+  resetPasswordWithOtp(username: string, otp: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.base}/otp/reset`, { username, otp, newPassword });
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.currentUserSubject.next(null);

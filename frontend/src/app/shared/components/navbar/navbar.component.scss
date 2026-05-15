@@ -4,6 +4,28 @@
   z-index: 200;
   height: var(--navbar-height);
   gap: 4px;
+  // Angular Material sets overflow:hidden on mat-toolbar-row which clips the
+  // notification badge. Override so the red dot is fully visible.
+  overflow: visible !important;
+}
+
+// mat-toolbar-single-row is the actual element that enforces overflow:hidden
+::ng-deep .mat-toolbar-single-row {
+  overflow: visible !important;
+}
+
+// mat-icon-button also has overflow:hidden (for ripple) which clips the badge.
+// Make only the notification bell button visible so the red dot isn't cut off.
+::ng-deep .nav-action.mat-mdc-icon-button,
+::ng-deep .nav-action .mat-mdc-button-persistent-ripple,
+::ng-deep .nav-action .mat-mdc-button-touch-target {
+  overflow: visible !important;
+}
+
+// matBadge lives on the mat-icon itself — override its overflow so the badge
+// span is not clipped by the icon's default overflow:hidden.
+::ng-deep .nav-action mat-icon.notif-icon {
+  overflow: visible !important;
 }
 
 .hamburger {

@@ -97,7 +97,15 @@ public class PaymentService {
         log.info("Payment recorded: txn={} | invoice={} | method={} | amount={}",
                 txnId, req.getInvoiceId(), req.getPaymentMethod(), req.getAmount());
 
-        // 7. Notify patient — failure must NOT block payment response
+        // 7. Mark order as COMPLETED — failure must NOT block payment response
+        try {
+            orderClient.completeOrder(invoice.getOrderId());
+            log.info("Order {} marked COMPLETED after payment txn={}", invoice.getOrderId(), txnId);
+        } catch (Exception ex) {
+            log.warn("Could not mark order {} as COMPLETED: {}", invoice.getOrderId(), ex.getMessage());
+        }
+
+        // 8. Notify patient — failure must NOT block payment response
         notifyPaymentSuccess(invoice, payment);
 
         return PaymentResponse.builder()

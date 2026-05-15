@@ -33,6 +33,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> OPEN_PATHS = List.of(
             "/auth/register",
             "/auth/login",
+            "/auth/otp",      // forgot-password OTP flow — public, no token needed
             "/swagger-ui",
             "/v3/api-docs",
             "/webjars",

@@ -166,17 +166,25 @@ public class ProcessingJobServiceImpl implements ProcessingJobService {
         job.setUpdatedAt(LocalDateTime.now());
         repository.save(job);
 
-        // INTEGRATION: resolve orderId from Order Service, then trigger Billing.
+        // INTEGRATION: trigger billing only when ALL tests for this sample are approved.
         //
-        // Pull model:
-        //   - LPS asks Order Service: "given sampleId, what is the orderId?"
-        //   - LPS passes only orderId to Billing (no patientId or testIds in body)
-        //   - Billing fetches patientId + testIds from Order Service itself
-        //   - Billing fetches test prices from Inventory Service itself
+        // An order can have multiple tests → multiple processing jobs share the same sampleId.
+        // Triggering billing on every individual approval would create one invoice per test
+        // instead of one invoice for the full order total — causing the patient to be
+        // overcharged (e.g. ₹60 + ₹127 instead of just ₹127).
         //
-        // If Order Service is unavailable, billing is NOT triggered — we do NOT use
-        // sampleId as a fake orderId (that would corrupt invoice data).
+        // Fix: check that every job for this sampleId is now RESULT_APPROVED before
+        // calling billing. If any job is still pending, skip — the last approval will fire it.
         try {
+            List<ProcessingJob> allJobs = repository.findAllBySampleId(job.getSampleId());
+            boolean allApproved = allJobs.stream()
+                    .allMatch(j -> j.getStatus() == ProcessingJobStatus.RESULT_APPROVED);
+
+            if (!allApproved) {
+                log.info("Not all tests approved yet for sampleId={} — billing deferred", job.getSampleId());
+                return;
+            }
+
             OrderDetailResponse orderDetail = orderClient.getOrderBySampleId(job.getSampleId());
             if (orderDetail == null) {
                 log.error("OrderService unavailable — billing NOT triggered for sampleId={}. " +
@@ -185,7 +193,7 @@ public class ProcessingJobServiceImpl implements ProcessingJobService {
             }
             Long orderId = orderDetail.getOrderId();
             billingClient.generateInvoice(orderId);
-            log.info("Billing triggered for orderId={} (sampleId={})", orderId, sampleId);
+            log.info("All tests approved — billing triggered for orderId={} (sampleId={})", orderId, sampleId);
         } catch (Exception e) {
             log.error("Failed to trigger billing for sampleId={}: {}", sampleId, e.getMessage());
         }

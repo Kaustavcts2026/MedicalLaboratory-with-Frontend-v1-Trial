@@ -36,7 +36,13 @@
       "Bash(ls '/mnt/c/Users/2485797/Downloads/MLS-bugfixed/Medical-Laboratory-System-2/backend/config-server/src/main/resources/config/')",
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\2485797\\\\Downloads\\\\MedicalLaboratory-with-Frontend-v0-Trial-main\\\\backend\\\\lps\" -Name)",
       "Bash(echo \"EXIT:$?\")",
-      "Bash(xargs grep -l \"LAB_RESULT\\\\|notification.*click\\\\|navigat.*result\\\\|result.*navigat\")"
+      "Bash(xargs grep -l \"LAB_RESULT\\\\|notification.*click\\\\|navigat.*result\\\\|result.*navigat\")",
+      "Bash(npx ng *)",
+      "Bash(xargs cat)",
+      "Bash(dir /s /b \"C:\\\\Users\\\\2485797\\\\Downloads\\\\MedicalLaboratory-with-Frontend-v0-Trial-main\\\\backend\\\\order-service\\\\src\")",
+      "Bash(findstr \"OrderController\")",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\2485797\\\\Downloads\\\\MedicalLaboratory-with-Frontend-v0-Trial-main\\\\frontend\\\\src\\\\app\\\\features\\\\dashboard\" -Force | ForEach-Object { $_.FullName })",
+      "Bash(find \"/mnt/c/Users/2485797/Downloads/MedicalLaboratory-with-Frontend-v0-Trial-main/backend/Notification_service/src\" -name \"*.java\" 2>/dev/null | head -30)"
     ]
   }
 }

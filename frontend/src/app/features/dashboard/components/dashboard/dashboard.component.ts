@@ -89,7 +89,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.role = this.auth.role as UserRole;
     this.username = this.auth.username ?? '';
-    this.notifService.unreadCount$.pipe(takeUntil(this.destroy$)).subscribe(c => this.unreadCount = c);
+    this.notifService.unreadCount$.pipe(takeUntil(this.destroy$)).subscribe(c => {
+      this.unreadCount = c;
+      const tile = this.stats.find(s => s.label === 'Notifications');
+      if (tile) tile.value = c;
+    });
     this.tagline = this.taglines[Math.floor(Math.random() * this.taglines.length)];
     this.loadDashboard();
   }

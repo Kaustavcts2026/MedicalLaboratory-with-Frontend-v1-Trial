@@ -281,3 +281,229 @@
     &:hover { text-decoration: underline; }
   }
 }
+
+// ── Forgot-password link below sign-in button ──────────────────────────────────
+.fp-link-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.fp-text-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-primary);
+  font-size: .875rem;
+  font-weight: 600;
+  padding: 4px 0;
+  text-decoration: none;
+  transition: opacity .15s;
+  &:hover { opacity: .75; text-decoration: underline; }
+}
+
+// ── FP wizard step dots ────────────────────────────────────────────────────────
+.fp-step-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 24px;
+}
+
+.fp-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border-color);
+  transition: background .3s, transform .3s;
+  flex-shrink: 0;
+
+  &--active {
+    background: var(--color-primary);
+    transform: scale(1.25);
+  }
+  &--done {
+    background: var(--color-success);
+  }
+}
+
+.fp-dot-line {
+  width: 48px;
+  height: 2px;
+  background: var(--border-color);
+  transition: background .3s;
+  flex-shrink: 0;
+
+  &--done { background: var(--color-success); }
+}
+
+// ── FP wizard icon (teal-ish for contrast) ─────────────────────────────────────
+.fp-icon {
+  background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%) !important;
+}
+
+// ── FP step wrapper ────────────────────────────────────────────────────────────
+.fp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// ── Console hint box ──────────────────────────────────────────────────────────
+.otp-console-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(21, 101, 192, .08);
+  border: 1px solid rgba(21, 101, 192, .2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  font-size: .825rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--color-primary);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+// ── OTP 6-box input ────────────────────────────────────────────────────────────
+.otp-boxes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 20px;
+  padding: 0 20px;
+}
+
+.otp-box {
+  width: 42px;
+  height: 54px;
+  border: 2px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  caret-color: transparent;  // hide caret — looks cleaner for digit boxes
+
+  &:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(21, 101, 192, .15);
+  }
+
+  &:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  // Remove browser number-input arrows
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button { -webkit-appearance: none; }
+}
+
+// ── Verifying spinner row ──────────────────────────────────────────────────────
+.otp-verifying {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  margin-bottom: 8px;
+}
+
+// ── Password strength bar ──────────────────────────────────────────────────────
+.pw-strength-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 8px;
+}
+
+.pw-strength-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.pw-strength-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width .3s, background .3s;
+
+  &.pw-strength--weak   { width: 33%;  background: #c62828; }
+  &.pw-strength--fair   { width: 66%;  background: #e65100; }
+  &.pw-strength--strong { width: 100%; background: #2e7d32; }
+}
+
+.pw-strength-label {
+  font-size: .72rem;
+  font-weight: 600;
+  min-width: 42px;
+  text-align: right;
+
+  &.pw-strength--weak   { color: #c62828; }
+  &.pw-strength--fair   { color: #e65100; }
+  &.pw-strength--strong { color: #2e7d32; }
+}
+
+// ── Done state ─────────────────────────────────────────────────────────────────
+.fp-done {
+  align-items: center;
+  padding: 16px 0 8px;
+}
+
+.fp-done-icon {
+  mat-icon {
+    font-size: 64px;
+    width: 64px;
+    height: 64px;
+    color: var(--color-success);
+    animation: fp-pop .4s ease;
+  }
+}
+
+@keyframes fp-pop {
+  0%   { transform: scale(.4); opacity: 0; }
+  70%  { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.fp-done-msg {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-success);
+  margin: 8px 0 4px;
+  text-align: center;
+}
+
+// ── Back / cancel nav row ──────────────────────────────────────────────────────
+.fp-nav-row {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.fp-back-btn {
+  color: var(--text-secondary) !important;
+  font-size: .875rem !important;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; }
+}
+
+.fp-cancel-btn {
+  color: var(--text-secondary) !important;
+  font-size: .875rem !important;
+}

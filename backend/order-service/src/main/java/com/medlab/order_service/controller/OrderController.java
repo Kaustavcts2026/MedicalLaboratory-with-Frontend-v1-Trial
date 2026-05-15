@@ -126,7 +126,7 @@ public class OrderController {
      * Idempotent: repeated calls on an already-COMPLETED order are safe.
      */
     @PostMapping("/{id}/complete")
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ADMIN','PATIENT','LAB_TECH')")
     public ResponseEntity<Map<String, String>> completeOrder(@PathVariable Long id) {
         orderService.completeOrder(id);
         return ResponseEntity.ok(Map.of("message", "Order marked as completed"));
