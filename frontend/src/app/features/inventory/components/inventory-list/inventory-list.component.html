@@ -1,0 +1,174 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2>Inventory</h2>
+    <div class="header-actions">
+      <button *ngIf="role === 'ADMIN'" mat-raised-button [color]="showAddPanel ? '' : 'primary'" (click)="openAddItem()">
+        <mat-icon>{{ showAddPanel ? 'close' : 'add' }}</mat-icon>
+        {{ showAddPanel ? 'Cancel' : 'Add Item' }}
+      </button>
+      <a mat-stroked-button routerLink="/inventory/tests">
+        <mat-icon>biotech</mat-icon> Lab Test Catalog
+      </a>
+    </div>
+  </div>
+
+  <mat-card>
+    <mat-card-content>
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Search</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput #inventoryFilter (input)="applyFilter($event)" placeholder="Item name…" />
+        <button *ngIf="inventoryFilter.value" mat-icon-button matSuffix matTooltip="Clear"
+          (click)="inventoryFilter.value = ''; clearFilter()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <app-skeleton-loader *ngIf="loading" type="table" [rows]="7" [cols]="4"></app-skeleton-loader>
+
+      <div [hidden]="loading">
+      <mat-table [dataSource]="dataSource" matSort class="full-width">
+        <ng-container matColumnDef="itemName">
+          <mat-header-cell *matHeaderCellDef mat-sort-header>Item</mat-header-cell>
+          <mat-cell *matCellDef="let i"><strong>{{ i.itemName }}</strong></mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="quantity">
+          <mat-header-cell *matHeaderCellDef mat-sort-header>Quantity</mat-header-cell>
+          <mat-cell *matCellDef="let i">{{ i.quantity }} {{ i.unit }}</mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="lowStock">
+          <mat-header-cell *matHeaderCellDef>Stock Level</mat-header-cell>
+          <mat-cell *matCellDef="let i">
+            <span [class]="i.lowStock ? 'badge badge--warn' : 'badge badge--ok'">
+              {{ i.lowStock ? 'Low Stock' : 'OK' }}
+            </span>
+          </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="description">
+          <mat-header-cell *matHeaderCellDef>Description</mat-header-cell>
+          <mat-cell *matCellDef="let i" class="text-muted">{{ i.description }}</mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
+          <mat-cell *matCellDef="let i">
+            <button *ngIf="role === 'ADMIN' || role === 'LAB_TECH'" mat-icon-button matTooltip="Adjust stock" (click)="openAdjust(i)">
+              <mat-icon>tune</mat-icon>
+            </button>
+          </mat-cell>
+        </ng-container>
+        <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+        <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell no-data" colspan="6">No inventory items found.</td>
+        </tr>
+      </mat-table>
+      <mat-paginator [pageSizeOptions]="[10,25,50]" showFirstLastButtons></mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Add Item panel (ADMIN only) -->
+  <mat-card *ngIf="showAddPanel" class="adjust-panel">
+    <mat-card-header>
+      <mat-card-title>Add New Inventory Item</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="addForm" (ngSubmit)="submitAdd()">
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Item Name</mat-label>
+            <input matInput formControlName="itemName" />
+            <mat-error *ngIf="addForm.get('itemName')?.hasError('required')">Required</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Unit</mat-label>
+            <mat-select formControlName="unit">
+              <mat-option *ngFor="let u of unitOptions" [value]="u">{{ u }}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="addForm.get('unit')?.hasError('required')">Required</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Initial Quantity</mat-label>
+            <input matInput type="number" formControlName="quantity" />
+            <mat-error *ngIf="addForm.get('quantity')?.hasError('min')">Cannot be negative</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Low Stock Threshold</mat-label>
+            <input matInput type="number" formControlName="lowStockThreshold" />
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <input matInput formControlName="description" />
+        </mat-form-field>
+        <div class="action-row">
+          <button mat-stroked-button type="button" (click)="showAddPanel = false">Cancel</button>
+          <button mat-raised-button color="primary" type="submit" [disabled]="addForm.invalid">
+            <mat-icon>add</mat-icon> Add Item
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Adjust panel -->
+  <mat-card *ngIf="showAdjustPanel" class="adjust-panel">
+    <mat-card-header>
+      <mat-card-title>Adjust Stock — {{ selectedItem?.itemName }}</mat-card-title>
+      <mat-card-subtitle>
+        Current stock: <strong>{{ selectedItem?.quantity }} {{ selectedItem?.unit }}</strong>
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="adjust-mode-toggle">
+        <button type="button" mat-flat-button
+          [color]="adjustMode === 'add' ? 'primary' : undefined"
+          [class.mode-inactive]="adjustMode !== 'add'"
+          (click)="adjustMode = 'add'">
+          <mat-icon>add_circle_outline</mat-icon> Add Stock
+        </button>
+        <button type="button" mat-flat-button
+          [color]="adjustMode === 'remove' ? 'warn' : undefined"
+          [class.mode-inactive]="adjustMode !== 'remove'"
+          (click)="adjustMode = 'remove'">
+          <mat-icon>remove_circle_outline</mat-icon> Remove Stock
+        </button>
+      </div>
+
+      <form [formGroup]="adjustForm" (ngSubmit)="submitAdjust()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Quantity ({{ selectedItem?.unit }})</mat-label>
+          <input matInput type="number" min="1" formControlName="quantityChange" />
+          <span matSuffix class="unit-suffix">{{ selectedItem?.unit }}</span>
+          <mat-error *ngIf="adjustForm.get('quantityChange')?.hasError('required')">Required</mat-error>
+          <mat-error *ngIf="adjustForm.get('quantityChange')?.hasError('min')">Must be at least 1</mat-error>
+        </mat-form-field>
+
+        <div class="stock-preview" *ngIf="adjustForm.get('quantityChange')?.value">
+          <mat-icon [class.preview-add]="adjustMode === 'add'" [class.preview-remove]="adjustMode === 'remove'">
+            {{ adjustMode === 'add' ? 'trending_up' : 'trending_down' }}
+          </mat-icon>
+          <span>New stock: <strong [class.preview-warn]="previewStock < 0">{{ previewStock }} {{ selectedItem?.unit }}</strong></span>
+          <span class="preview-warn-label" *ngIf="previewStock < 0">⚠ Cannot go below zero</span>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Reason</mat-label>
+          <input matInput formControlName="reason" placeholder="e.g. Restocked from supplier, Used in lab…" />
+          <mat-error *ngIf="adjustForm.get('reason')?.hasError('required')">Required</mat-error>
+        </mat-form-field>
+
+        <div class="action-row">
+          <button mat-stroked-button type="button" (click)="showAdjustPanel = false">Cancel</button>
+          <button mat-raised-button [color]="adjustMode === 'add' ? 'primary' : 'warn'"
+            type="submit" [disabled]="adjustForm.invalid || previewStock < 0">
+            <mat-icon>{{ adjustMode === 'add' ? 'add' : 'remove' }}</mat-icon>
+            {{ adjustMode === 'add' ? 'Add Stock' : 'Remove Stock' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>
