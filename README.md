@@ -36,7 +36,7 @@ Core capabilities include:
 - Lab technician result processing and approval
 - Automated invoice and payment generation
 - Test catalog and inventory tracking
-- Email/SMS notification triggers
+- In-app patient notifications for order events, results, invoices, and admin broadcasts
 - Centralized authentication with JWT
 
 ---
@@ -100,7 +100,7 @@ Each service owns its own **MySQL database** (database-per-service pattern), com
 
 | Service | Port | Description |
 |---|---|---|
-| **Auth Service** | 8081 | User registration, login, JWT issuance, role management, audit logging |
+| **Auth Service** | 8081 | User registration, login, JWT issuance, role management; OTP-based forgot-password flow (3-step: request → verify → reset) |
 | **Order Service** | 8082 | Create and track lab test orders; integrates with Inventory for test info |
 | **Lab Processing Service** | 8083 | Lab technician workflows — create jobs, process samples, approve results |
 | **Inventory Service** | 8084 | Test catalog, pricing, stock levels, and low-stock alerts |
@@ -252,6 +252,8 @@ Swagger UI is available per-service and aggregated at the gateway:
 - **Role-based access control (RBAC)** — endpoints are protected based on user role
 - **JWT Filter** — runs on every request at both the gateway and service level
 - Token contains: user ID, username, roles, expiry
+- **Password requirements** — minimum 8 characters, at least one uppercase letter, at least one digit (enforced at registration and password reset)
+- **OTP-based password reset** — 6-digit code printed to the Auth Service server console; code verified server-side before password update
 
 ---
 
@@ -334,14 +336,14 @@ All feature modules are **lazy-loaded** — they are fetched only when the user 
 
 | Module | Route Prefix | Roles | Description |
 |---|---|---|---|
-| **Auth** | `/auth` | Public | Login and registration pages |
+| **Auth** | `/auth` | Public | Login, registration, and forgot-password wizard (OTP-verified 3-step flow: enter username → 6-digit code → set new password) |
 | **Dashboard** | `/dashboard` | All | Role-aware overview: stats tiles, greeting, motivational taglines; Patient dashboard includes a scrolling lab image marquee |
 | **Patient** | `/patient` | PATIENT | Profile setup wizard (required before placing orders), view/edit profile, Leaflet map-based address picker |
 | **Order** | `/orders` | ADMIN, PATIENT | Browse all orders (ADMIN) or own orders (PATIENT), create new test orders with priority selection (ROUTINE / STAT), view order details and sample collection status |
 | **Lab Processing** | `/lab` | ADMIN, LAB_TECH, PATIENT | Lab technician job queue and lifecycle management, result entry, QC and approval; Patients view their own lab results and reports |
 | **Inventory** | `/inventory` | ADMIN, LAB_TECH | Inventory item management with stock adjustment, lab test catalog with create/edit forms |
 | **Billing** | `/billing` | All | Invoice listing (auto-filtered by patient), invoice detail view, payment processing (CREDIT_CARD, DEBIT_CARD, UPI) |
-| **Notifications** | `/notifications` | PATIENT | Notification panel with read/unread state; polled every 30 seconds in the background |
+| **Notifications** | `/notifications` | PATIENT | Notification panel showing all types (order, result, invoice, broadcast) with read/unread highlighting; unread count badge on navbar bell icon; Mark All as Read button; polled every 30 s; marks individual notifications read on expand |
 | **Admin** | `/admin` | ADMIN | User listing, create Lab Technician accounts, broadcast system-wide notifications |
 
 ---
@@ -399,14 +401,14 @@ All API calls target the API Gateway at `http://localhost:8090` (configured in `
 
 | Service | Key Endpoints Used |
 |---|---|
-| **AuthService** | `POST /auth/login`, `POST /auth/register` |
+| **AuthService** | `POST /auth/login`, `POST /auth/register`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/otp/reset` |
 | **PatientService** | `GET/POST/PUT /patient/profile`, `POST /patient/addProfile` |
 | **OrderService** | `GET/POST /orders/*`, `GET /tests`, `POST /orders/collectSample/:id` |
 | **LabProcessingService** | `GET/POST /api/jobs/*`, `POST /api/jobs/processing/:sampleId/result`, `PUT /api/jobs/processing/:sampleId/approve`, `GET /api/jobs/results/by-sample/:sampleId/all` |
 | **InventoryService** | `GET/POST /inventory`, `POST /inventory/adjust`, `GET/POST/PUT /tests/*` |
 | **BillingService** | `GET /invoices/*`, `POST /payments`, `GET /payments/:invoiceId` |
 | **AdminService** | `GET /admin/users`, `POST /admin/create-lab-tech`, `POST /notification/broadcast` |
-| **NotificationPollingService** | `GET /notification` (every 30 s), `PUT /notification/mark-all-read` |
+| **NotificationPollingService** | `GET /notification` (every 30 s), `PUT /notification/mark-all-read`, `PUT /notification/mark-read/:id` |
 
 The `ErrorInterceptor` handles all HTTP errors globally — it extracts error messages from Spring's standard format as well as bean-validation field maps, displays toast notifications, and automatically logs the user out on a 401.
 
